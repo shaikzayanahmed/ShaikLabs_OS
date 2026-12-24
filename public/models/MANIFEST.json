@@ -1,0 +1,42 @@
+[
+  {
+    "id": "robot_expressive",
+    "name": "Robot Expressive (Robotics Benchmark)",
+    "file": "/models/robot_expressive.glb",
+    "sourceUrl": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb",
+    "license": "CC0-1.0",
+    "sizeBytes": 463988
+  },
+  {
+    "id": "cesium_drone",
+    "name": "Cesium Drone (Aerospace UAV)",
+    "file": "/models/cesium_drone.glb",
+    "sourceUrl": "https://raw.githubusercontent.com/CesiumGS/cesium/main/Apps/SampleData/models/CesiumDrone/CesiumDrone.glb",
+    "license": "Apache-2.0",
+    "sizeBytes": 1169536
+  },
+  {
+    "id": "toy_car",
+    "name": "Toy Car (Mechanical PBR Assembly)",
+    "file": "/models/toy_car.glb",
+    "sourceUrl": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ToyCar/glTF-Binary/ToyCar.glb",
+    "license": "CC0-1.0",
+    "sizeBytes": 5422412
+  },
+  {
+    "id": "damaged_helmet",
+    "name": "Damaged Helmet (Aerospace PBR Benchmark)",
+    "file": "/models/damaged_helmet.glb",
+    "sourceUrl": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DamagedHelmet/glTF-Binary/DamagedHelmet.glb",
+    "license": "CC-BY-4.0 (glTF rebuild by ctxwing) / CC-BY-NC-4.0 (original by theblueturtle_)",
+    "sizeBytes": 3773916
+  },
+  {
+    "id": "box",
+    "name": "Calibration Box (Minimal glTF Test Asset)",
+    "file": "/models/box.glb",
+    "sourceUrl": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Box/glTF-Binary/Box.glb",
+    "license": "CC-BY-4.0",
+    "sizeBytes": 1664
+  }
+]
