@@ -54,7 +54,7 @@ const PinTelemetryCard: React.FC<PinTelemetryCardProps> = ({
   const displayRaw = rawValue !== undefined ? Math.round(rawValue) : 0;
 
   return (
-    <div className="rounded-lg border border-cyan-500/25 bg-slate-950/70 p-2.5 flex flex-col gap-1.5">
+    <div className="rounded-lg border border-[#8B5CF6]/30 bg-[#050816]/80 p-2.5 flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span
@@ -65,15 +65,15 @@ const PinTelemetryCard: React.FC<PinTelemetryCardProps> = ({
                 level > 0.05 ? `0 0 ${6 + level * 12}px ${glowColor}` : 'none',
             }}
           />
-          <span className="text-xs font-mono font-semibold text-cyan-100">
+          <span className="text-xs font-mono font-semibold text-[#F1F5F9]">
             D{pin} · {label}
           </span>
         </div>
-        <span className="text-[11px] font-mono text-cyan-300/90">
+        <span className="text-[11px] font-mono text-[#A78BFA]">
           {displayRaw > 1 ? `${displayRaw}/255` : level > 0.5 ? 'HIGH' : 'LOW'} ({percent}%)
         </span>
       </div>
-      <div className="w-full h-1.5 rounded-full bg-slate-800/90 overflow-hidden">
+      <div className="w-full h-1.5 rounded-full bg-[#0B122B] border border-[#8B5CF6]/20 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-100"
           style={{
@@ -135,18 +135,18 @@ export const CodeWorkbenchModal: React.FC<CodeWorkbenchModalProps> = ({
     presets.find((p) => p.code.trim() === code.trim())?.id ?? '';
 
   return (
-    <div className="fixed inset-y-4 right-4 z-40 w-[min(92vw,540px)] flex flex-col hud-panel rounded-xl overflow-hidden text-slate-100">
+    <div className="fixed inset-y-4 right-4 z-40 w-[min(92vw,540px)] flex flex-col hud-panel rounded-xl overflow-hidden text-[#F1F5F9]">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-cyan-500/25 bg-slate-950/60">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[#8B5CF6]/30 bg-[#050816]/65">
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-md bg-cyan-500/15 border border-cyan-400/35 text-cyan-300">
+          <div className="p-1.5 rounded-md bg-[#7C3AED]/20 border border-[#8B5CF6]/45 text-[#A78BFA]">
             <Cpu className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold tracking-wide text-cyan-100 hud-glow-text">
+            <h2 className="font-display text-sm font-semibold tracking-wide text-[#F1F5F9] hud-glow-text">
               ARDUINO IDE &amp; PIN TELEMETRY
             </h2>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-cyan-400/75">
+            <p className="text-[10px] font-mono uppercase tracking-widest text-[#94A3B8]">
               ATmega328P · Live Spatial Firmware Runtime
             </p>
           </div>
@@ -156,18 +156,18 @@ export const CodeWorkbenchModal: React.FC<CodeWorkbenchModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close Arduino IDE"
-          className="p-1.5 rounded-lg text-slate-400 hover:text-cyan-200 hover:bg-cyan-500/15 transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-[#7C3AED]/20 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Toolbar: Preset Selector & Compile/Run */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-cyan-500/20 bg-slate-900/50">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[#8B5CF6]/20 bg-[#0B122B]/70">
         <div className="flex items-center gap-2 flex-1 min-w-[180px]">
           <label
             htmlFor="sketch-preset-select"
-            className="text-[11px] font-mono uppercase tracking-wider text-cyan-400/80"
+            className="text-[11px] font-mono uppercase tracking-wider text-[#A78BFA]"
           >
             Preset
           </label>
@@ -175,7 +175,7 @@ export const CodeWorkbenchModal: React.FC<CodeWorkbenchModalProps> = ({
             id="sketch-preset-select"
             value={matchedPresetId}
             onChange={handlePresetChange}
-            className="flex-1 rounded-md border border-cyan-500/30 bg-slate-950/80 px-2.5 py-1.5 text-xs font-mono text-cyan-100 focus:outline-none focus:border-cyan-400"
+            className="flex-1 rounded-md border border-[#8B5CF6]/35 bg-[#050816]/90 px-2.5 py-1.5 text-xs font-mono text-[#F1F5F9] focus:outline-none focus:border-[#A78BFA]"
           >
             <option value="" disabled>
               Custom Sketch
@@ -193,8 +193,8 @@ export const CodeWorkbenchModal: React.FC<CodeWorkbenchModalProps> = ({
           onClick={onToggleRun}
           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-mono font-semibold tracking-wide transition-all cursor-pointer border ${
             isRunning
-              ? 'bg-rose-500/20 border-rose-400/60 text-rose-200 hover:bg-rose-500/30 shadow-[0_0_12px_rgba(244,63,94,0.25)]'
-              : 'bg-cyan-500/20 border-cyan-400/60 text-cyan-100 hover:bg-cyan-500/30 shadow-[0_0_14px_rgba(34,211,238,0.28)]'
+              ? 'bg-rose-500/20 border-rose-400/60 text-rose-200 hover:bg-rose-500/30 shadow-[0_0_12px_rgba(244,63,94,0.28)]'
+              : 'bg-[#7C3AED] border-[#A78BFA]/60 text-[#F1F5F9] hover:bg-[#8B5CF6] shadow-[0_0_16px_rgba(124,58,237,0.42)]'
           }`}
         >
           {isRunning ? (
@@ -221,13 +221,15 @@ export const CodeWorkbenchModal: React.FC<CodeWorkbenchModalProps> = ({
 
       {/* Code Editor */}
       <div className="flex-1 min-h-[180px] p-4 flex flex-col gap-3 overflow-hidden">
-        <div className="flex-1 flex flex-col rounded-lg border border-cyan-500/25 bg-slate-950/85 overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-cyan-500/15 bg-slate-900/70 text-[10px] font-mono text-cyan-400/80">
+        <div className="flex-1 flex flex-col rounded-lg border border-[#8B5CF6]/30 bg-[#050816]/90 overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#8B5CF6]/20 bg-[#0B122B]/80 text-[10px] font-mono text-[#A78BFA]">
             <span>sketch_shaiklab.ino</span>
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 text-[#94A3B8]">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  isRunning ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+                  isRunning
+                    ? 'bg-[#60A5FA] shadow-[0_0_8px_#60A5FA] animate-pulse'
+                    : 'bg-[#94A3B8]/50'
                 }`}
               />
               {isRunning ? 'MCU RUNNING' : 'IDLE'}
@@ -239,13 +241,13 @@ export const CodeWorkbenchModal: React.FC<CodeWorkbenchModalProps> = ({
             onKeyDown={handleKeyDown}
             spellCheck={false}
             aria-label="Arduino Sketch Editor"
-            className="flex-1 w-full resize-none bg-transparent p-3 text-xs leading-relaxed font-mono text-cyan-50 placeholder:text-slate-600 focus:outline-none"
+            className="flex-1 w-full resize-none bg-transparent p-3 text-xs leading-relaxed font-mono text-[#F1F5F9] placeholder:text-[#94A3B8]/50 focus:outline-none"
           />
         </div>
 
         {/* Live Pin Telemetry: D9 & D13 */}
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-cyan-400/80">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#A78BFA]">
             <Zap className="w-3 h-3" />
             <span>Live Pin Telemetry</span>
           </div>
@@ -253,41 +255,41 @@ export const CodeWorkbenchModal: React.FC<CodeWorkbenchModalProps> = ({
             <PinTelemetryCard
               pin={13}
               label="BUILTIN LED"
-              colorClass="bg-amber-400"
-              glowColor="#fbbf24"
+              colorClass="bg-[#A78BFA]"
+              glowColor="#8B5CF6"
               rawValue={pinStates[13]}
             />
             <PinTelemetryCard
               pin={9}
               label="PWM LED"
-              colorClass="bg-cyan-400"
-              glowColor="#22d3ee"
+              colorClass="bg-[#60A5FA]"
+              glowColor="#3B82F6"
               rawValue={pinStates[9]}
             />
           </div>
         </div>
 
         {/* Serial Monitor */}
-        <div className="h-36 flex flex-col rounded-lg border border-cyan-500/25 bg-slate-950/90 overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-cyan-500/15 bg-slate-900/70">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-cyan-300">
+        <div className="h-36 flex flex-col rounded-lg border border-[#3B82F6]/30 bg-[#050816]/95 overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-[#3B82F6]/20 bg-[#0B122B]/80">
+            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#60A5FA]">
               <Terminal className="w-3 h-3" />
               <span>Serial Monitor · 9600 baud</span>
             </div>
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-[10px] font-mono text-[#94A3B8]">
               {serialLogs.length} {serialLogs.length === 1 ? 'line' : 'lines'}
             </span>
           </div>
-          <div className="flex-1 overflow-y-auto p-2.5 font-mono text-[11px] leading-5 text-emerald-300/90 space-y-0.5">
+          <div className="flex-1 overflow-y-auto p-2.5 font-mono text-[11px] leading-5 text-[#60A5FA] space-y-0.5">
             {serialLogs.length === 0 ? (
-              <div className="text-slate-500 italic">
+              <div className="text-[#94A3B8]/70 italic">
                 No serial output yet. Upload &amp; run sketch to stream logs.
               </div>
             ) : (
               serialLogs.map((line, index) => (
                 <div key={`${index}-${line.slice(0, 16)}`} className="break-all">
-                  <span className="text-cyan-500/50 mr-2 select-none">&gt;</span>
-                  {line}
+                  <span className="text-[#8B5CF6]/70 mr-2 select-none">&gt;</span>
+                  <span className="text-[#F1F5F9]/90">{line}</span>
                 </div>
               ))
             )}

@@ -21,34 +21,34 @@ const CATEGORY_TINT: Record<
   }
 > = {
   mcu: {
-    border: 'border-cyan-400/35',
-    dot: 'bg-cyan-400',
-    bg: 'from-cyan-500/15 to-slate-950/90',
-    glow: 'shadow-[0_0_16px_rgba(34,211,238,0.45)]',
+    border: 'border-[#8B5CF6]/40',
+    dot: 'bg-[#A78BFA]',
+    bg: 'from-[#7C3AED]/20 to-[#050816]/90',
+    glow: 'shadow-[0_0_16px_rgba(139,92,246,0.5)]',
   },
   sensors: {
-    border: 'border-emerald-400/35',
-    dot: 'bg-emerald-400',
-    bg: 'from-emerald-500/15 to-slate-950/90',
-    glow: 'shadow-[0_0_16px_rgba(52,211,153,0.45)]',
+    border: 'border-[#3B82F6]/40',
+    dot: 'bg-[#60A5FA]',
+    bg: 'from-[#3B82F6]/20 to-[#050816]/90',
+    glow: 'shadow-[0_0_16px_rgba(59,130,246,0.5)]',
   },
   actuators: {
-    border: 'border-amber-400/35',
-    dot: 'bg-amber-400',
-    bg: 'from-amber-500/15 to-slate-950/90',
-    glow: 'shadow-[0_0_16px_rgba(251,191,36,0.45)]',
+    border: 'border-[#A78BFA]/40',
+    dot: 'bg-[#A78BFA]',
+    bg: 'from-[#8B5CF6]/20 to-[#050816]/90',
+    glow: 'shadow-[0_0_16px_rgba(167,139,250,0.5)]',
   },
   robotics: {
-    border: 'border-violet-400/35',
-    dot: 'bg-violet-400',
-    bg: 'from-violet-500/15 to-slate-950/90',
-    glow: 'shadow-[0_0_16px_rgba(167,139,250,0.45)]',
+    border: 'border-[#8B5CF6]/45',
+    dot: 'bg-[#8B5CF6]',
+    bg: 'from-[#7C3AED]/22 to-[#050816]/90',
+    glow: 'shadow-[0_0_16px_rgba(124,58,237,0.55)]',
   },
   voxels: {
-    border: 'border-sky-400/35',
-    dot: 'bg-sky-400',
-    bg: 'from-sky-500/15 to-slate-950/90',
-    glow: 'shadow-[0_0_16px_rgba(56,189,248,0.45)]',
+    border: 'border-[#60A5FA]/40',
+    dot: 'bg-[#60A5FA]',
+    bg: 'from-[#3B82F6]/18 to-[#050816]/90',
+    glow: 'shadow-[0_0_16px_rgba(96,165,250,0.5)]',
   },
 };
 
@@ -69,14 +69,14 @@ const HotbarSwatch: React.FC<{
   color: string;
   emissive?: string;
 }> = ({ shape, color, emissive }) => {
-  const shadow = emissive ? `0 0 8px ${emissive}` : '0 2px 6px rgba(0,0,0,0.5)';
+  const shadow = emissive ? `0 0 8px ${emissive}` : '0 2px 6px rgba(5,8,22,0.7)';
 
   if (shape === 'sphere') {
     return (
       <span
-        className="block w-5 h-5 rounded-full border border-white/30"
+        className="block w-5 h-5 rounded-full border border-[#F1F5F9]/30"
         style={{
-          background: `radial-gradient(circle at 30% 30%, #ffffffaa, ${color} 55%, #020617)`,
+          background: `radial-gradient(circle at 30% 30%, #ffffffaa, ${color} 55%, #050816)`,
           boxShadow: shadow,
         }}
       />
@@ -86,9 +86,9 @@ const HotbarSwatch: React.FC<{
   if (shape === 'cylinder') {
     return (
       <span
-        className="block w-4 h-5 rounded-[45%/20%] border border-white/25"
+        className="block w-4 h-5 rounded-[45%/20%] border border-[#F1F5F9]/25"
         style={{
-          background: `linear-gradient(90deg, #0f172a, ${color} 45%, #ffffff44 65%, ${color})`,
+          background: `linear-gradient(90deg, #0B122B, ${color} 45%, #ffffff44 65%, ${color})`,
           boxShadow: shadow,
         }}
       />
@@ -101,7 +101,7 @@ const HotbarSwatch: React.FC<{
         className="block w-5 h-5"
         style={{
           clipPath: 'polygon(35% 0%, 65% 0%, 100% 100%, 0% 100%)',
-          background: `linear-gradient(120deg, #ffffff44, ${color} 50%, #020617)`,
+          background: `linear-gradient(120deg, #ffffff44, ${color} 50%, #050816)`,
           boxShadow: shadow,
         }}
       />
@@ -111,23 +111,23 @@ const HotbarSwatch: React.FC<{
   if (shape === 'pcb' || shape === 'breadboard') {
     return (
       <span
-        className="block w-6 h-4 rounded-[3px] border border-white/30 relative"
+        className="block w-6 h-4 rounded-[3px] border border-[#F1F5F9]/30 relative"
         style={{
-          background: `linear-gradient(135deg, ${color}, #0f172a 140%)`,
+          background: `linear-gradient(135deg, ${color}, #0B122B 140%)`,
           boxShadow: shadow,
         }}
       >
-        <span className="absolute inset-x-1 top-0.5 h-[2px] rounded-full bg-amber-300/75" />
-        <span className="absolute inset-x-1.5 bottom-0.5 h-[2px] rounded-full bg-amber-300/60" />
+        <span className="absolute inset-x-1 top-0.5 h-[2px] rounded-full bg-[#A78BFA]/75" />
+        <span className="absolute inset-x-1.5 bottom-0.5 h-[2px] rounded-full bg-[#60A5FA]/70" />
       </span>
     );
   }
 
   return (
     <span
-      className="block w-5 h-5 rounded-[4px] border border-white/30"
+      className="block w-5 h-5 rounded-[4px] border border-[#F1F5F9]/30"
       style={{
-        background: `linear-gradient(145deg, ${color}, #020617 135%)`,
+        background: `linear-gradient(145deg, ${color}, #050816 135%)`,
         boxShadow: shadow,
       }}
     />
@@ -174,7 +174,7 @@ export const MinecraftHotbar: React.FC<MinecraftHotbarProps> = ({
   return (
     <nav
       aria-label="Minecraft-Style Component Hotbar"
-      className="inline-flex items-center gap-1 p-1.5 rounded-xl bg-slate-950/80 backdrop-blur-xl border border-cyan-500/35 shadow-[0_8px_32px_rgba(2,6,23,0.75),0_0_24px_rgba(34,211,238,0.14)]"
+      className="inline-flex items-center gap-1 p-1.5 rounded-xl bg-[#0B122B]/80 backdrop-blur-xl border border-[#8B5CF6]/35 shadow-[0_8px_32px_rgba(5,8,22,0.8),0_0_24px_rgba(124,58,237,0.2)]"
     >
       {Array.from({ length: SLOT_COUNT }, (_, idx) => {
         const item = items[idx];
@@ -196,16 +196,16 @@ export const MinecraftHotbar: React.FC<MinecraftHotbarProps> = ({
                 onSpawnSlot(item);
               }
             }}
-            className={`group relative w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-lg flex flex-col items-center justify-center gap-1 transition-all duration-150 select-none bg-gradient-to-b border ${
+            className={`group relative w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-lg flex flex-col items-center justify-center gap-1 transition-all duration-150 select-none bg-gradient-to-b border cursor-pointer ${
               item && tint
-                ? `${tint.bg} ${isActive ? 'border-cyan-200 ring-2 ring-cyan-300/80 scale-[1.06] z-10' : `${tint.border} hover:border-cyan-300/60 hover:-translate-y-0.5`}`
-                : `from-slate-900/60 to-slate-950/80 ${isActive ? 'border-cyan-300/70 ring-1 ring-cyan-300/60' : 'border-slate-700/60 hover:border-slate-500/70'}`
+                ? `${tint.bg} ${isActive ? 'border-[#A78BFA] ring-2 ring-[#8B5CF6]/80 scale-[1.06] z-10' : `${tint.border} hover:border-[#A78BFA]/70 hover:-translate-y-0.5`}`
+                : `from-[#0B122B]/70 to-[#050816]/85 ${isActive ? 'border-[#A78BFA]/80 ring-1 ring-[#8B5CF6]/65' : 'border-[#8B5CF6]/20 hover:border-[#60A5FA]/50'}`
             } ${isActive && tint ? tint.glow : ''}`}
           >
             {/* Slot Number */}
             <span
               className={`absolute top-0.5 left-1.5 text-[9px] font-mono font-bold leading-none ${
-                isActive ? 'text-cyan-200' : 'text-slate-500 group-hover:text-cyan-300/80'
+                isActive ? 'text-[#A78BFA]' : 'text-[#94A3B8]/80 group-hover:text-[#A78BFA]'
               }`}
             >
               {idx + 1}
@@ -227,12 +227,12 @@ export const MinecraftHotbar: React.FC<MinecraftHotbarProps> = ({
                     emissive={item.emissive}
                   />
                 </div>
-                <span className="max-w-[54px] truncate text-[9px] font-mono leading-tight text-cyan-50/90">
+                <span className="max-w-[54px] truncate text-[9px] font-mono leading-tight text-[#F1F5F9]/90">
                   {getShortName(item.name)}
                 </span>
               </>
             ) : (
-              <span className="text-[9px] font-mono text-slate-600">EMPTY</span>
+              <span className="text-[9px] font-mono text-[#94A3B8]/45">EMPTY</span>
             )}
           </button>
         );
