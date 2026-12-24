@@ -12,6 +12,8 @@ import {
   Eye,
   Flame,
   Hand,
+  HelpCircle,
+  Home,
   Layers,
   Mic,
   MicOff,
@@ -23,6 +25,8 @@ import {
 import ARCameraLayer from './components/ARCameraLayer';
 import { CatalogDrawer } from './components/CatalogDrawer';
 import { CodeWorkbenchModal } from './components/CodeWorkbenchModal';
+import { GestureGuideModal } from './components/GestureGuideModal';
+import { LaunchpadView } from './components/LaunchpadView';
 import { MinecraftHotbar } from './components/MinecraftHotbar';
 import { SpatialWorkbench3D, type PhysicsTransform, type PortSelection } from './components/SpatialWorkbench3D';
 import { BUILT_IN_ASSEMBLIES, createVoxelPart } from './data/assemblies';
@@ -40,6 +44,7 @@ import {
   type VoiceController,
   type VoiceStatus,
 } from './engine/voiceCommands';
+import { useDeskControls } from './hooks/useDeskControls';
 import type {
   AssemblyDefinition,
   HandGestureState,
@@ -96,6 +101,8 @@ export default function App() {
   const [voxelColor, setVoxelColor] = useState<string>(VOXEL_COLORS[0]);
 
   // Scratch Builder, Catalog & Interactive Wiring
+  const [showLaunchpad, setShowLaunchpad] = useState<boolean>(false);
+  const [guideOpen, setGuideOpen] = useState<boolean>(false);
   const [catalogOpen, setCatalogOpen] = useState<boolean>(false);
   const [wireMode, setWireMode] = useState<boolean>(false);
   const [pendingPort, setPendingPort] = useState<PortSelection | null>(null);
@@ -468,10 +475,54 @@ export default function App() {
     setPendingPort(null);
     setSplitFactor(0);
     setPhysicsEnabled(false);
+    setShowLaunchpad(false);
   };
 
+  // Global conflict-free keyboard shortcuts (C, W, P, H, K, V, G, Space, Delete, Esc)
+  useDeskControls(
+    {
+      onToggleCatalog: () => setCatalogOpen((v) => !v),
+      onToggleWire: () => {
+        setWireMode((v) => !v);
+        setPendingPort(null);
+      },
+      onTogglePhysics: () => setPhysicsEnabled((v) => !v),
+      onToggleHologram: () => setHologramMode((v) => !v),
+      onToggleCode: () => setCodeModalOpen((v) => !v),
+      onToggleVoice: () => setVoiceEnabled((v) => !v),
+      onToggleGuide: () => setGuideOpen((v) => !v),
+      onToggleSplitBomb: () => setSplitFactor((v) => (v > 0.5 ? 0 : 1)),
+      onDeleteSelected: handleDeleteSelectedPart,
+      onEscape: () => {
+        if (guideOpen) setGuideOpen(false);
+        else if (catalogOpen) setCatalogOpen(false);
+        else if (codeModalOpen) setCodeModalOpen(false);
+        else if (pendingPort) setPendingPort(null);
+        else setSelectedPartId(null);
+      },
+    },
+    !showLaunchpad
+  );
+
+  if (showLaunchpad) {
+    return (
+      <>
+        <LaunchpadView
+          assemblies={assemblies}
+          onLaunchAssembly={handleSelectAssembly}
+          onNewBlankDesk={() => {
+            setShowLaunchpad(false);
+            handleNewBlankDesk();
+          }}
+          onOpenGuide={() => setGuideOpen(true)}
+        />
+        <GestureGuideModal isOpen={guideOpen} onClose={() => setGuideOpen(false)} />
+      </>
+    );
+  }
+
   return (
-    <div className="relative w-screen h-screen bg-slate-950 overflow-hidden text-cyan-50">
+    <div className="relative w-screen h-screen bg-[#050816] overflow-hidden text-slate-100">
       {/* Layer 1: Live AR Webcam + Stark Hand Skeleton Overlay */}
       <ARCameraLayer
         cameraEnabled={cameraEnabled}
@@ -504,12 +555,19 @@ export default function App() {
       <header className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
         {/* Brand & Camera Status */}
         <div className="hud-panel rounded-xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
-          <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_10px_#22d3ee]" />
+          <button
+            onClick={() => setShowLaunchpad(true)}
+            title="Open Launchpad / Home"
+            className="p-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/40 text-violet-200 cursor-pointer transition"
+          >
+            <Home className="w-3.5 h-3.5" />
+          </button>
+          <div className="w-2.5 h-2.5 rounded-full bg-violet-400 animate-pulse shadow-[0_0_10px_#8b5cf6]" />
           <div>
-            <h1 className="text-sm font-bold tracking-widest uppercase hud-glow-text text-cyan-300">
+            <h1 className="text-sm font-bold tracking-widest uppercase hud-glow-text text-violet-200 font-display">
               ShaikLab OS
             </h1>
-            <p className="text-[10px] tracking-wider text-cyan-400/70 uppercase">
+            <p className="text-[10px] tracking-wider text-blue-300/80 uppercase">
               {cameraStatus === 'active'
                 ? 'AR CAM LIVE'
                 : cameraStatus === 'denied'
@@ -533,8 +591,8 @@ export default function App() {
                 onClick={() => handleSelectAssembly(asm.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 shadow-[0_0_12px_rgba(34,211,238,0.25)]'
-                    : 'text-slate-300 hover:text-cyan-200 hover:bg-slate-800/50'
+                    ? 'bg-violet-500/30 text-violet-100 border border-violet-400/60 shadow-[0_0_12px_rgba(139,92,246,0.3)]'
+                    : 'text-slate-300 hover:text-violet-200 hover:bg-blue-950/60'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -633,15 +691,27 @@ export default function App() {
 
           <button
             onClick={() => setCodeModalOpen((v) => !v)}
-            title="Open Arduino Code & Telemetry"
+            title="Open Arduino Code & Telemetry (K)"
             className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer transition ${
               codeModalOpen
-                ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
-                : 'bg-slate-800/70 text-slate-300 hover:text-amber-200'
+                ? 'bg-violet-500/30 text-violet-100 border border-violet-400/60'
+                : 'bg-slate-900/70 text-slate-300 hover:text-violet-200'
             }`}
           >
             <Code2 className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Code</span>
+          </button>
+
+          <button
+            onClick={() => setGuideOpen((v) => !v)}
+            title="Hand Gestures, Voice & Shortcuts Guide (G)"
+            className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer transition ${
+              guideOpen
+                ? 'bg-blue-500/30 text-blue-100 border border-blue-400/60'
+                : 'bg-slate-900/70 text-slate-300 hover:text-blue-200'
+            }`}
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
           </button>
         </div>
       </header>
@@ -864,6 +934,9 @@ export default function App() {
         pinStates={pinStates}
         serialLogs={serialLogs}
       />
+
+      {/* Hand Gestures, Voice & Keyboard Shortcuts Guide Modal (Stitch Page 5) */}
+      <GestureGuideModal isOpen={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }
