@@ -1,7 +1,9 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
-import { Grid, Html, Line, OrbitControls, useGLTF } from '@react-three/drei';
+import { Environment, Grid, Html, Lightformer, Line, OrbitControls, useGLTF } from '@react-three/drei';
+import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
+import RealisticPartMesh from './RealisticPartMesh';
 import type {
   AssemblyDefinition,
   HandGestureState,
@@ -385,13 +387,11 @@ const PartMesh: React.FC<PartMeshProps> = ({
   }, [part.rotation]);
 
   const partIdentifier = useMemo(() => getPartIdentifier(part), [part]);
-  const isServoOrArm =
-    partIdentifier.includes('servo-sg90') ||
-    partIdentifier.includes('robot-arm-link');
-  const isMotorOrWheel =
-    partIdentifier.includes('dc-motor') ||
-    partIdentifier.includes('wheel-rubber');
-  const isThruster = partIdentifier.includes('rocket-thruster');
+  const isServoOrArm = partIdentifier.includes('robot-arm-link');
+  const isMotorOrWheel = partIdentifier.includes('dc-motor');
+  const isThruster =
+    partIdentifier.includes('rocket-thruster') ||
+    partIdentifier.includes('bell-nozzle');
 
   // Determine live LED drive if this part corresponds to D13 or D9
   const ledPin = part.id === 'led-d13' ? 13 : part.id === 'led-d9' ? 9 : null;
@@ -475,25 +475,6 @@ const PartMesh: React.FC<PartMeshProps> = ({
   const showBadge = isSelected || hovered || splitFactor > 0.25;
   const showPorts = Boolean(wireMode || isHighlighted) && Boolean(part.ports?.length);
 
-  const baseEmissive = part.emissive ?? (hologramMode ? part.color : '#000000');
-  const isPoweredLed = ledPin !== null && ledLevel > 0.01;
-  const emissiveColor = isPoweredLed
-    ? part.color
-    : isHighlighted
-      ? '#22d3ee'
-      : baseEmissive;
-
-  const emissiveIntensity =
-    ledPin !== null
-      ? (hologramMode ? 0.35 : 0.1) + ledLevel * 2.8
-      : isHighlighted
-        ? 0.85
-        : hologramMode
-          ? 0.55
-          : part.emissive
-            ? 0.45 + (partOutput?.power ?? 0) * 0.6
-            : (partOutput?.power ?? 0) * 0.5;
-
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     onSelectPart(isSelected ? null : part.id);
@@ -553,19 +534,13 @@ const PartMesh: React.FC<PartMeshProps> = ({
             <GltfPartModel url={part.gltfUrl} hologramMode={hologramMode} />
           </Suspense>
         ) : (
-          <mesh castShadow receiveShadow>
-            <PartGeometry shape={part.shape} dimensions={part.dimensions} />
-            <meshStandardMaterial
-              color={hologramMode ? '#083344' : part.color}
-              metalness={hologramMode ? 0.2 : (part.metalness ?? 0.35)}
-              roughness={hologramMode ? 0.25 : (part.roughness ?? 0.45)}
-              emissive={emissiveColor}
-              emissiveIntensity={emissiveIntensity}
-              wireframe={hologramMode}
-              transparent={hologramMode}
-              opacity={hologramMode ? 0.88 : 1}
-            />
-          </mesh>
+          <RealisticPartMesh
+            part={part}
+            hologramMode={hologramMode}
+            power={ledLevel}
+            angleDeg={partOutput?.angleDeg}
+            rpm={partOutput?.rpm}
+          />
         )}
 
         {/* Cyan wireframe selection/hover outline */}
@@ -905,6 +880,35 @@ const SceneContent: React.FC<SceneContentProps> = ({
       />
       <pointLight position={[0, 3.5, 0]} intensity={0.45} color="#06b6d4" />
 
+      {/* Offline studio IBL reflections using Lightformer softboxes */}
+      <Environment resolution={256}>
+        <group rotation={[-Math.PI / 3, 0, 0]}>
+          <Lightformer
+            form="rect"
+            intensity={2.2}
+            color="#f8fafc"
+            position={[0, 6, -2]}
+            scale={[10, 4, 1]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.5}
+            color="#38bdf8"
+            position={[-6, 3, 4]}
+            scale={[6, 3, 1]}
+            target={[0, 0, 0]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.2}
+            color="#fef3c7"
+            position={[6, 2, 4]}
+            scale={[6, 3, 1]}
+            target={[0, 0, 0]}
+          />
+        </group>
+      </Environment>
+
       {/* Stark holographic Grid floor */}
       <Grid
         position={[0, -0.01, 0]}
@@ -971,6 +975,10 @@ const SceneContent: React.FC<SceneContentProps> = ({
         maxDistance={16}
         maxPolarAngle={Math.PI / 2 - 0.03}
       />
+
+      <EffectComposer multisampling={0}>
+        <Bloom mipmapBlur luminanceThreshold={0.9} intensity={0.7} />
+      </EffectComposer>
     </>
   );
 };
@@ -983,7 +991,13 @@ export const SpatialWorkbench3D: React.FC<SpatialWorkbench3DProps> = (
       <Canvas
         shadows
         dpr={[1, 2]}
-        gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+        gl={{
+          alpha: true,
+          antialias: true,
+          powerPreference: 'high-performance',
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.1,
+        }}
         camera={{ position: [4.5, 3.2, 5.2], fov: 45 }}
         onPointerMissed={() => props.onSelectPart(null)}
       >
