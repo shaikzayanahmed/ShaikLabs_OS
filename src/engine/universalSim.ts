@@ -1,4 +1,4 @@
-import * as CANNON from 'cannon-es';
+import RAPIER from '@dimforge/rapier3d-compat';
 import {
   AssemblyDefinition,
   PartNode,
@@ -402,52 +402,90 @@ export interface DeskPhysicsWorld {
   dispose: () => void;
 }
 
+function eulerToQuaternion(
+  rx: number,
+  ry: number,
+  rz: number
+): { x: number; y: number; z: number; w: number } {
+  const c1 = Math.cos(rx / 2);
+  const c2 = Math.cos(ry / 2);
+  const c3 = Math.cos(rz / 2);
+  const s1 = Math.sin(rx / 2);
+  const s2 = Math.sin(ry / 2);
+  const s3 = Math.sin(rz / 2);
+
+  return {
+    x: s1 * c2 * c3 + c1 * s2 * s3,
+    y: c1 * s2 * c3 - s1 * c2 * s3,
+    z: c1 * c2 * s3 + s1 * s2 * c3,
+    w: c1 * c2 * c3 - s1 * s2 * s3,
+  };
+}
+
 /**
- * Creates a deterministic Cannon-es rigid-body physics world for all parts on the AR desk.
+ * Creates a deterministic Rapier3D WASM rigid-body physics world for all parts on the AR desk.
  */
 export function createDeskPhysicsWorld(parts: PartNode[]): DeskPhysicsWorld {
-  const world = new CANNON.World({
-    gravity: new CANNON.Vec3(0, -9.82, 0),
-  });
-  world.broadphase = new CANNON.SAPBroadphase(world);
+  let ready = false;
+  let disposed = false;
+  let world: RAPIER.World | null = null;
+  const partBodies = new Map<string, RAPIER.RigidBody>();
 
-  const groundBody = new CANNON.Body({
-    type: CANNON.Body.STATIC,
-    shape: new CANNON.Plane(),
-  });
-  groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-  groundBody.position.set(0, 0, 0);
-  world.addBody(groundBody);
+  void RAPIER.init()
+    .then(() => {
+      if (disposed) return;
 
-  const partBodies = new Map<string, CANNON.Body>();
+      const rapierWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
 
-  for (const part of parts) {
-    const [w, h, d] = part.dimensions;
-    const halfExtents = new CANNON.Vec3(
-      Math.max(0.01, Math.abs(w) / 2),
-      Math.max(0.01, Math.abs(h) / 2),
-      Math.max(0.01, Math.abs(d) / 2)
-    );
-    const volume = Math.max(0.001, Math.abs(w * h * d));
-    const body = new CANNON.Body({
-      mass: Math.max(0.1, volume * 10),
-      shape: new CANNON.Box(halfExtents),
-      position: new CANNON.Vec3(part.position[0], part.position[1], part.position[2]),
+      const floorBody = rapierWorld.createRigidBody(
+        RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.25, 0)
+      );
+      rapierWorld.createCollider(RAPIER.ColliderDesc.cuboid(50, 0.25, 50), floorBody);
+
+      for (const part of parts) {
+        const [w, h, d] = part.dimensions;
+        const hx = Math.max(0.01, Math.abs(w) / 2);
+        const hy = Math.max(0.01, Math.abs(h) / 2);
+        const hz = Math.max(0.01, Math.abs(d) / 2);
+        const volume = Math.max(0.001, Math.abs(w * h * d));
+
+        const bodyDesc = RAPIER.RigidBodyDesc.dynamic().setTranslation(
+          part.position[0],
+          part.position[1],
+          part.position[2]
+        );
+
+        if (part.rotation) {
+          bodyDesc.setRotation(
+            eulerToQuaternion(part.rotation[0], part.rotation[1], part.rotation[2])
+          );
+        }
+
+        const body = rapierWorld.createRigidBody(bodyDesc);
+        const colliderDesc = RAPIER.ColliderDesc.cuboid(hx, hy, hz).setMass(
+          Math.max(0.1, volume * 10)
+        );
+        rapierWorld.createCollider(colliderDesc, body);
+        partBodies.set(part.id, body);
+      }
+
+      world = rapierWorld;
+      ready = true;
+    })
+    .catch((err) => {
+      console.error('Failed to initialize Rapier3D physics:', err);
     });
-
-    if (part.rotation) {
-      body.quaternion.setFromEuler(part.rotation[0], part.rotation[1], part.rotation[2]);
-    }
-
-    world.addBody(body);
-    partBodies.set(part.id, body);
-  }
 
   return {
     step(dt: number) {
+      if (!ready || disposed || !world) {
+        return {};
+      }
+
       const clampedDt = Math.min(Math.max(dt, 0), 0.1);
       if (clampedDt > 0) {
-        world.step(1 / 60, clampedDt, 3);
+        world.timestep = clampedDt;
+        world.step();
       }
 
       const transforms: Record<
@@ -459,25 +497,24 @@ export function createDeskPhysicsWorld(parts: PartNode[]): DeskPhysicsWorld {
       > = {};
 
       for (const [id, body] of partBodies.entries()) {
+        const t = body.translation();
+        const r = body.rotation();
         transforms[id] = {
-          position: [body.position.x, body.position.y, body.position.z],
-          quaternion: [
-            body.quaternion.x,
-            body.quaternion.y,
-            body.quaternion.z,
-            body.quaternion.w,
-          ],
+          position: [t.x, t.y, t.z],
+          quaternion: [r.x, r.y, r.z, r.w],
         };
       }
 
       return transforms;
     },
     dispose() {
-      for (const body of partBodies.values()) {
-        world.removeBody(body);
-      }
+      disposed = true;
+      ready = false;
       partBodies.clear();
-      world.removeBody(groundBody);
+      if (world) {
+        world.free();
+        world = null;
+      }
     },
   };
 }
