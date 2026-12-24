@@ -18,6 +18,10 @@ export interface PartNode {
   id: string;
   name: string;
   category: string;
+  /** Optional catalog item ID for simulation behavior matching */
+  catalogType?: string;
+  /** Optional URL for custom user-imported .glb/.gltf 3D models */
+  gltfUrl?: string;
   shape: PartShape;
   /** [width/radiusTop, height/radiusBottom, depth/height] depending on shape */
   dimensions: [number, number, number];
@@ -38,11 +42,30 @@ export interface PartNode {
 export interface PartConnection {
   id: string;
   fromPart: string;
+  fromPortId?: string;
   fromOffset: [number, number, number];
   toPart: string;
+  toPortId?: string;
   toOffset: [number, number, number];
   color: string;
   label?: string;
+}
+
+export interface PartSimulationOutput {
+  /** 0..1 brightness or activation level */
+  power: number;
+  /** Target angle in degrees for servos/joints */
+  angleDeg?: number;
+  /** Spin speed in RPM for motors/wheels */
+  rpm?: number;
+  /** 0..1 thrust level for rocket nozzles */
+  thrust?: number;
+}
+
+export interface SimulationState {
+  partOutputs: Record<string, PartSimulationOutput>;
+  activeWireIds: string[];
+  warnings: string[];
 }
 
 export type WorkbenchDomain = 'electronics' | 'aerospace' | 'automotive' | 'voxel';
