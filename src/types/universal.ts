@@ -79,7 +79,15 @@ export interface AssemblyDefinition {
   connections?: PartConnection[];
 }
 
-export type GestureMode = 'IDLE' | 'PINCH' | 'ORBIT' | 'SPLIT_BOMB' | 'POINT';
+export type GestureMode =
+  | 'IDLE'
+  | 'PINCH'
+  | 'ORBIT'
+  | 'SPLIT_BOMB'
+  | 'POINT'
+  | 'PEACE_WIRE'
+  | 'THUMBS_UP'
+  | 'FIST_LOCK';
 
 export interface NormalizedLandmark {
   x: number;
@@ -96,6 +104,10 @@ export interface HandGestureState {
   splitTarget: number | null;
   /** Incremental palm movement for ORBIT mode */
   orbitDelta: { dx: number; dy: number } | null;
+  /** Estimated hand depth relative to camera (-1 = far, +1 = close) */
+  handDepthZ?: number;
+  /** True while holding a thumb-index pinch grab */
+  isGrabbing?: boolean;
   confidence: number;
 }
 

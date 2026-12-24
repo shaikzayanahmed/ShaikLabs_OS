@@ -344,14 +344,136 @@ const SnapPortNode: React.FC<SnapPortNodeProps> = ({
   );
 };
 
+interface HolographicHandReticleProps {
+  gesture: HandGestureState;
+  grabbedYRef: React.MutableRefObject<number>;
+  isGrabbingPart: boolean;
+}
+
+/**
+ * 3D Holographic Hand Reticle projected onto the desk plane (y = 0.35, or the
+ * held part's plane while grabbing) from MediaPipe pointerNDC coordinates.
+ */
+const HolographicHandReticle: React.FC<HolographicHandReticleProps> = ({
+  gesture,
+  grabbedYRef,
+  isGrabbingPart,
+}) => {
+  const { camera } = useThree();
+  const groupRef = useRef<THREE.Group>(null);
+  const outerRingRef = useRef<THREE.Mesh>(null);
+  const innerRingRef = useRef<THREE.Mesh>(null);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const ndcVec = useMemo(() => new THREE.Vector2(), []);
+  const targetPlane = useMemo(
+    () => new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.35),
+    []
+  );
+  const hitPos = useMemo(() => new THREE.Vector3(), []);
+  const smoothPos = useMemo(() => new THREE.Vector3(0, 0.35, 0), []);
+
+  useFrame(({ clock }, delta) => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    const visible = gesture.handsDetected > 0 && gesture.pointerNDC !== null;
+    group.visible = visible;
+    if (!visible || !gesture.pointerNDC) return;
+
+    const planeY = isGrabbingPart ? grabbedYRef.current : 0.35;
+    targetPlane.constant = -planeY;
+
+    ndcVec.set(gesture.pointerNDC.x, gesture.pointerNDC.y);
+    raycaster.setFromCamera(ndcVec, camera);
+    if (raycaster.ray.intersectPlane(targetPlane, hitPos)) {
+      hitPos.x = Math.max(-8, Math.min(8, hitPos.x));
+      hitPos.z = Math.max(-8, Math.min(8, hitPos.z));
+      const alpha = 1 - Math.exp(-20 * Math.min(delta, 0.1));
+      smoothPos.lerp(hitPos, alpha);
+      group.position.copy(smoothPos);
+    }
+
+    const t = clock.elapsedTime;
+    if (outerRingRef.current) {
+      outerRingRef.current.rotation.z = t * (isGrabbingPart ? 2.4 : 1.1);
+      const scale = isGrabbingPart
+        ? 0.82 + Math.sin(t * 10) * 0.06
+        : 1 + Math.sin(t * 4) * 0.06;
+      outerRingRef.current.scale.setScalar(scale);
+    }
+    if (innerRingRef.current) {
+      const innerScale = isGrabbingPart ? 0.58 : 1;
+      innerRingRef.current.scale.setScalar(innerScale);
+    }
+  });
+
+  const reticleColor = useMemo(() => {
+    if (isGrabbingPart || gesture.mode === 'PINCH') return '#fbbf24';
+    if (gesture.mode === 'PEACE_WIRE') return '#34d399';
+    if (gesture.mode === 'FIST_LOCK') return '#fb7185';
+    if (gesture.mode === 'THUMBS_UP') return '#a78bfa';
+    return '#22d3ee';
+  }, [gesture.mode, isGrabbingPart]);
+
+  return (
+    <group ref={groupRef} visible={false} position={[0, 0.35, 0]}>
+      {/* Outer holographic targeting ring */}
+      <mesh ref={outerRingRef} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.2, 0.235, 32]} />
+        <meshBasicMaterial
+          color={reticleColor}
+          transparent
+          opacity={0.85}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Inner pinch ring */}
+      <mesh ref={innerRingRef} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.09, 0.115, 24]} />
+        <meshBasicMaterial
+          color={reticleColor}
+          transparent
+          opacity={0.9}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Center glowing sphere */}
+      <mesh>
+        <sphereGeometry args={[isGrabbingPart ? 0.048 : 0.036, 16, 16]} />
+        <meshStandardMaterial
+          color={reticleColor}
+          emissive={reticleColor}
+          emissiveIntensity={2.2}
+          transparent
+          opacity={0.95}
+        />
+      </mesh>
+      <pointLight
+        color={reticleColor}
+        intensity={isGrabbingPart ? 1.8 : 1.0}
+        distance={2.2}
+        decay={2}
+      />
+    </group>
+  );
+};
+
 interface PartMeshProps {
   part: PartNode;
   splitFactor: number;
   hologramMode: boolean;
   isSelected: boolean;
+  isGrabbed?: boolean;
   onSelectPart: (partId: string | null) => void;
   pinStates: Record<number, number>;
   livePositionsRef: React.MutableRefObject<Map<string, THREE.Vector3>>;
+  partGroupsRef: React.MutableRefObject<Map<string, THREE.Group>>;
+  dragOverrideRef: React.MutableRefObject<{
+    partId: string;
+    position: [number, number, number];
+  } | null>;
   partOutput?: PartSimulationOutput;
   wireMode?: boolean;
   pendingPort?: PortSelection | null;
@@ -365,9 +487,12 @@ const PartMesh: React.FC<PartMeshProps> = ({
   splitFactor,
   hologramMode,
   isSelected,
+  isGrabbed,
   onSelectPart,
   pinStates,
   livePositionsRef,
+  partGroupsRef,
+  dragOverrideRef,
   partOutput,
   wireMode,
   pendingPort,
@@ -407,7 +532,15 @@ const PartMesh: React.FC<PartMeshProps> = ({
         new THREE.Vector3(...part.position)
       );
     }
-  }, [part.id, part.position, livePositionsRef]);
+    const group = groupRef.current;
+    if (group) {
+      group.userData.partId = part.id;
+      partGroupsRef.current.set(part.id, group);
+    }
+    return () => {
+      partGroupsRef.current.delete(part.id);
+    };
+  }, [part.id, part.position, livePositionsRef, partGroupsRef]);
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -416,7 +549,17 @@ const PartMesh: React.FC<PartMeshProps> = ({
     const clampedDelta = Math.min(delta, 0.1);
     const lerpAlpha = 1 - Math.exp(-10 * clampedDelta);
 
-    if (physicsEnabled && physicsTransform) {
+    const activeDrag = dragOverrideRef.current;
+    if (activeDrag && activeDrag.partId === part.id) {
+      targetPos.set(
+        activeDrag.position[0],
+        activeDrag.position[1],
+        activeDrag.position[2]
+      );
+      const grabAlpha = 1 - Math.exp(-22 * clampedDelta);
+      group.position.lerp(targetPos, grabAlpha);
+      group.quaternion.slerp(baseQuat, lerpAlpha);
+    } else if (physicsEnabled && physicsTransform) {
       targetPos.set(
         physicsTransform.position[0],
         physicsTransform.position[1],
@@ -543,15 +686,15 @@ const PartMesh: React.FC<PartMeshProps> = ({
           />
         )}
 
-        {/* Cyan wireframe selection/hover outline */}
-        {isHighlighted && !part.gltfUrl && (
-          <mesh scale={1.035}>
+        {/* Cyan wireframe selection/hover outline (amber when hand-grabbed) */}
+        {(isHighlighted || isGrabbed) && !part.gltfUrl && (
+          <mesh scale={isGrabbed ? 1.06 : 1.035}>
             <PartGeometry shape={part.shape} dimensions={part.dimensions} />
             <meshBasicMaterial
-              color="#22d3ee"
+              color={isGrabbed ? '#fbbf24' : '#22d3ee'}
               wireframe
               transparent
-              opacity={isSelected ? 0.85 : 0.45}
+              opacity={isGrabbed ? 0.95 : isSelected ? 0.85 : 0.45}
             />
           </mesh>
         )}
@@ -755,7 +898,19 @@ const SceneContent: React.FC<SceneContentProps> = ({
 }) => {
   const controlsRef = useRef<OrbitControlsRef>(null);
   const livePositionsRef = useRef<Map<string, THREE.Vector3>>(new Map());
+  const partGroupsRef = useRef<Map<string, THREE.Group>>(new Map());
   const prevGestureModeRef = useRef<HandGestureState['mode']>('IDLE');
+
+  // Pinch-to-Grab state refs (avoid React re-renders during continuous 3D dragging)
+  const grabbedPartIdRef = useRef<string | null>(null);
+  const grabbedYRef = useRef<number>(0.35);
+  const grabOffsetRef = useRef<THREE.Vector3>(new THREE.Vector3());
+  const lastGrabPosRef = useRef<[number, number, number] | null>(null);
+  const dragOverrideRef = useRef<{
+    partId: string;
+    position: [number, number, number];
+  } | null>(null);
+  const [grabbedPartId, setGrabbedPartId] = useState<string | null>(null);
 
   const { camera } = useThree();
   const raycaster = useMemo(() => new THREE.Raycaster(), []);
@@ -764,9 +919,15 @@ const SceneContent: React.FC<SceneContentProps> = ({
     () => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
     []
   );
+  const grabPlane = useMemo(
+    () => new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.35),
+    []
+  );
   const intersectTarget = useMemo(() => new THREE.Vector3(), []);
+  const projectedPortVec = useMemo(() => new THREE.Vector3(), []);
+  const projectedPartVec = useMemo(() => new THREE.Vector3(), []);
 
-  // Reset tracked positions when switching assemblies
+  // Reset tracked positions and release active grabs when switching assemblies
   useEffect(() => {
     livePositionsRef.current.clear();
     for (const part of assembly.parts) {
@@ -775,9 +936,25 @@ const SceneContent: React.FC<SceneContentProps> = ({
         new THREE.Vector3(...part.position)
       );
     }
+    grabbedPartIdRef.current = null;
+    lastGrabPosRef.current = null;
+    dragOverrideRef.current = null;
+    setGrabbedPartId(null);
   }, [assembly]);
 
-  // Apply hand-gesture ORBIT deltas & edge-triggered voxel PINCH spawning
+  const releaseGrab = () => {
+    const releasedId = grabbedPartIdRef.current;
+    const finalPos = lastGrabPosRef.current;
+    if (releasedId && finalPos && onMovePart) {
+      onMovePart(releasedId, finalPos);
+    }
+    grabbedPartIdRef.current = null;
+    lastGrabPosRef.current = null;
+    dragOverrideRef.current = null;
+    setGrabbedPartId(null);
+  };
+
+  // Apply hand-gesture ORBIT deltas, 3D Pinch-to-Grab, Wire-Mode Port Pinch, and Voxel Spawning
   useFrame(() => {
     const controls = controlsRef.current;
 
@@ -802,25 +979,171 @@ const SceneContent: React.FC<SceneContentProps> = ({
       controls.update();
     }
 
-    const enteredPinch =
-      gesture.mode === 'PINCH' && prevGestureModeRef.current !== 'PINCH';
+    const prevMode = prevGestureModeRef.current;
+    const enteredPinch = gesture.mode === 'PINCH' && prevMode !== 'PINCH';
+    const exitedPinch = prevMode === 'PINCH' && gesture.mode !== 'PINCH';
+    const enteredFist = gesture.mode === 'FIST_LOCK' && prevMode !== 'FIST_LOCK';
     prevGestureModeRef.current = gesture.mode;
 
+    // Release / lock held part on pinch exit or explicit FIST_LOCK
+    if ((exitedPinch || enteredFist) && grabbedPartIdRef.current) {
+      releaseGrab();
+    }
+
+    if (enteredPinch && gesture.pointerNDC) {
+      ndcVec.set(gesture.pointerNDC.x, gesture.pointerNDC.y);
+      raycaster.setFromCamera(ndcVec, camera);
+
+      if (wireMode && onSelectPort) {
+        // Wire Mode: find nearest SnapPort projected near pointerNDC
+        let bestPort: PortSelection | null = null;
+        let bestDist = 0.18;
+
+        for (const part of assembly.parts) {
+          if (!part.ports?.length) continue;
+          const partPos =
+            livePositionsRef.current.get(part.id) ??
+            new THREE.Vector3(...part.position);
+          for (const port of part.ports) {
+            projectedPortVec.set(
+              partPos.x + port.localPos[0],
+              partPos.y + port.localPos[1],
+              partPos.z + port.localPos[2]
+            );
+            projectedPortVec.project(camera);
+            const d = Math.hypot(
+              projectedPortVec.x - gesture.pointerNDC.x,
+              projectedPortVec.y - gesture.pointerNDC.y
+            );
+            if (d < bestDist) {
+              bestDist = d;
+              bestPort = {
+                partId: part.id,
+                portId: port.id,
+                offset: port.localPos,
+              };
+            }
+          }
+        }
+
+        if (bestPort) {
+          onSelectPort(bestPort);
+        }
+      } else {
+        // Grab Mode: raycast against part groups first
+        const groupList = Array.from(partGroupsRef.current.values());
+        const hits = raycaster.intersectObjects(groupList, true);
+        let pickedId: string | null = null;
+
+        for (const hit of hits) {
+          let obj: THREE.Object3D | null = hit.object;
+          while (obj) {
+            if (typeof obj.userData?.partId === 'string') {
+              pickedId = obj.userData.partId;
+              break;
+            }
+            obj = obj.parent;
+          }
+          if (pickedId) break;
+        }
+
+        // Fallback to selectedPartId if projected nearby, else nearest part within NDC radius
+        if (!pickedId && selectedPartId) {
+          const selPos = livePositionsRef.current.get(selectedPartId);
+          if (selPos) {
+            projectedPartVec.copy(selPos).project(camera);
+            const d = Math.hypot(
+              projectedPartVec.x - gesture.pointerNDC.x,
+              projectedPartVec.y - gesture.pointerNDC.y
+            );
+            if (d < 0.25) {
+              pickedId = selectedPartId;
+            }
+          }
+        }
+
+        if (!pickedId) {
+          let bestDist = 0.16;
+          for (const part of assembly.parts) {
+            const pPos = livePositionsRef.current.get(part.id);
+            if (!pPos) continue;
+            projectedPartVec.copy(pPos).project(camera);
+            const d = Math.hypot(
+              projectedPartVec.x - gesture.pointerNDC.x,
+              projectedPartVec.y - gesture.pointerNDC.y
+            );
+            if (d < bestDist) {
+              bestDist = d;
+              pickedId = part.id;
+            }
+          }
+        }
+
+        if (pickedId) {
+          const currentPos = livePositionsRef.current.get(pickedId);
+          const partY = currentPos ? currentPos.y : 0.35;
+          grabbedPartIdRef.current = pickedId;
+          grabbedYRef.current = partY;
+          grabPlane.constant = -partY;
+
+          if (currentPos && raycaster.ray.intersectPlane(grabPlane, intersectTarget)) {
+            grabOffsetRef.current.set(
+              currentPos.x - intersectTarget.x,
+              0,
+              currentPos.z - intersectTarget.z
+            );
+          } else {
+            grabOffsetRef.current.set(0, 0, 0);
+          }
+
+          if (currentPos) {
+            const initPos: [number, number, number] = [
+              Number(currentPos.x.toFixed(2)),
+              Number(partY.toFixed(2)),
+              Number(currentPos.z.toFixed(2)),
+            ];
+            lastGrabPosRef.current = initPos;
+            dragOverrideRef.current = { partId: pickedId, position: initPos };
+          }
+          setGrabbedPartId(pickedId);
+          onSelectPart(pickedId);
+        } else if (assembly.domain === 'voxel' && onSpawnVoxel) {
+          const hit = raycaster.ray.intersectPlane(groundPlane, intersectTarget);
+          if (hit) {
+            onSpawnVoxel([
+              Math.round(hit.x),
+              0.5,
+              Math.round(hit.z),
+            ]);
+          }
+        }
+      }
+    }
+
+    // Continuous smooth drag while holding PINCH
     if (
-      enteredPinch &&
-      assembly.domain === 'voxel' &&
-      onSpawnVoxel &&
+      gesture.mode === 'PINCH' &&
+      !wireMode &&
+      grabbedPartIdRef.current &&
       gesture.pointerNDC
     ) {
       ndcVec.set(gesture.pointerNDC.x, gesture.pointerNDC.y);
       raycaster.setFromCamera(ndcVec, camera);
-      const hit = raycaster.ray.intersectPlane(groundPlane, intersectTarget);
-      if (hit) {
-        onSpawnVoxel([
-          Math.round(hit.x),
-          0.5,
-          Math.round(hit.z),
-        ]);
+      grabPlane.constant = -grabbedYRef.current;
+
+      if (raycaster.ray.intersectPlane(grabPlane, intersectTarget)) {
+        const nextX = Math.max(-8, Math.min(8, intersectTarget.x + grabOffsetRef.current.x));
+        const nextZ = Math.max(-8, Math.min(8, intersectTarget.z + grabOffsetRef.current.z));
+        const newPos: [number, number, number] = [
+          Number(nextX.toFixed(2)),
+          Number(grabbedYRef.current.toFixed(2)),
+          Number(nextZ.toFixed(2)),
+        ];
+        lastGrabPosRef.current = newPos;
+        dragOverrideRef.current = {
+          partId: grabbedPartIdRef.current,
+          position: newPos,
+        };
       }
     }
   });
@@ -935,6 +1258,13 @@ const SceneContent: React.FC<SceneContentProps> = ({
         <shadowMaterial transparent opacity={0.36} color="#020617" />
       </mesh>
 
+      {/* 3D Holographic Hand Reticle projected onto the desk plane */}
+      <HolographicHandReticle
+        gesture={gesture}
+        grabbedYRef={grabbedYRef}
+        isGrabbingPart={grabbedPartId !== null}
+      />
+
       {/* Assembly Parts */}
       {assembly.parts.map((part) => (
         <PartMesh
@@ -943,9 +1273,12 @@ const SceneContent: React.FC<SceneContentProps> = ({
           splitFactor={splitFactor}
           hologramMode={hologramMode}
           isSelected={selectedPartId === part.id}
+          isGrabbed={grabbedPartId === part.id}
           onSelectPart={onSelectPart}
           pinStates={pinStates}
           livePositionsRef={livePositionsRef}
+          partGroupsRef={partGroupsRef}
+          dragOverrideRef={dragOverrideRef}
           partOutput={simulationState?.partOutputs?.[part.id]}
           wireMode={wireMode}
           pendingPort={pendingPort}
